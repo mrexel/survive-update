@@ -1,0 +1,128 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Silent Timber 3D</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+  <div id="damageVignette"></div>
+    <div id="dawnOverlay">DAWN BREAKS</div>
+    <div id="duskOverlay" style="position:fixed;inset:0;pointer-events:none;z-index:6;background:linear-gradient(180deg,rgba(18,12,34,0.82),rgba(140,45,25,0.45));opacity:0;transition:opacity 0.55s ease;display:flex;align-items:center;justify-content:center;font-size:46px;font-weight:800;letter-spacing:6px;text-shadow:0 4px 28px rgba(0,0,0,0.9);color:#ffab91;">NIGHT FALLS</div>
+  <div id="hitMarkers"></div>
+
+  <div id="crosshair" style="display:none;">
+    <div class="ch-line ch-t"></div>
+    <div class="ch-line ch-b"></div>
+    <div class="ch-line ch-l"></div>
+    <div class="ch-line ch-r"></div>
+    <div class="ch-dot"></div>
+  </div>
+
+  <div id="hud">
+    <div id="hudTopLeft" class="hud-panel">
+      <div class="stat-row">
+        <span>HP</span>
+        <span id="hpText">100 / 100</span>
+      </div>
+      <div class="bar-bg"><div id="hpFill"></div></div>
+      <div class="stat-row" style="margin-top:8px;">
+        <span class="coin-text">🪙 <span id="coinText">120</span></span>
+        <span class="small-muted" id="alliesText">Allies: 0</span>
+      </div>
+    </div>
+
+    <div id="hudTopCenter" class="hud-panel">
+      <div class="phase-badge" id="phaseText">MORNING — DAY 1</div>
+      <div class="quota-text" id="quotaText">Hunt deer & gear up • Start Night when ready</div>
+    </div>
+
+    <div id="hudTopRight">
+      <canvas id="minimapCanvas" width="150" height="150"></canvas>
+      <div class="hud-panel small-muted" style="padding:5px 10px;">
+        Cam: <b id="camModeText" style="color:#fff;">1st Person</b> • Weather: <b id="weatherText" style="color:#81d4fa;">Clear</b>
+      </div>
+    </div>
+
+    <div id="hudBottomLeft">
+      <div class="hud-btn-row">
+        <button class="btn btn-gold" id="btnShop" onclick="openShop()">🛒 Shop [B]</button>
+        <button class="btn btn-danger" id="btnStartNight" onclick="startNight()">🌙 Start Night [N]</button>
+        <button class="btn" onclick="toggleRain()">🌧 Rain [T]</button>
+        <button class="btn" onclick="saveGame()">💾 Save</button>
+      </div>
+    </div>
+
+    <div id="hudBottomRight" class="hud-panel">
+      <div class="weapon-name" id="weaponName">Hunting Rifle</div>
+      <div class="ammo-text"><span id="ammoText">10</span> <span class="small-muted">/ <span id="magText">10</span></span></div>
+      <div class="small-muted" id="reloadHint">Click Shoot • R Reload • Scroll / 1-9 Switch</div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <!-- Title Menu -->
+  <div id="menuOverlay" class="overlay">
+    <div class="card">
+      <div class="title-big">SILENT TIMBER 3D</div>
+      <div class="subtitle">Open-World Survival Horror • Watchtower Defense • Day/Night Hunt</div>
+      <div class="controls-grid">
+        <div><b>WASD</b> Move</div>
+        <div><b>Mouse</b> Aim & Look</div>
+        <div><b>Left Click</b> Shoot</div>
+        <div><b>R</b> Reload</div>
+        <div><b>Scroll / 1–9</b> Switch Weapons</div>
+        <div><b>B</b> Morning Shop (Weapons, Allies, Skins)</div>
+        <div><b>N</b> Start Night (From Morning)</div>
+        <div><b>1–5</b> Switch Unlocked Weapons</div>
+      </div>
+      <div style="display:flex; gap:10px; justify-content:center; margin-top:14px; flex-wrap:wrap;">
+        <button class="btn btn-primary" style="font-size:15px; padding:12px 28px;" onclick="startNewGame()">▶ NEW GAME</button>
+        <button class="btn btn-gold" style="font-size:15px; padding:12px 24px;" id="btnContinue" onclick="loadAndStartGame()">↻ CONTINUE SAVE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shop Modal -->
+  <div id="shopOverlay" class="overlay" style="display:none;">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2>🏕 Morning Outpost Shop</h2>
+        <div class="coin-text">🪙 <span id="shopCoins">0</span></div>
+      </div>
+      <p class="small-muted" style="margin-top:4px;">Available only during bright morning before night falls.</p>
+
+      <div class="shop-section-title">Weapons</div>
+      <div class="shop-grid" id="shopWeapons"></div>
+
+      <div class="shop-section-title">Watchtower Allies (Patrol Tower • 2x Nerfed) & Supplies</div>
+      <div class="shop-grid" id="shopAllies"></div>
+
+      <div class="shop-section-title">Free Skins (6 Distinct 3D Models)</div>
+      <div class="skin-row" id="shopSkins"></div>
+
+      <div style="display:flex; justify-content:flex-end; margin-top:18px;">
+        <button class="btn btn-primary" onclick="closeShop()">Close [B]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div id="gameOverOverlay" class="overlay" style="display:none;">
+    <div class="card" style="text-align:center; max-width:440px;">
+      <div class="title-big" style="color:#ef5350; font-size:34px;">YOU PERISHED</div>
+      <p class="subtitle" id="gameOverStats">Survived to Night 1</p>
+      <div style="display:flex; gap:10px; justify-content:center;">
+        <button class="btn btn-primary" onclick="startNewGame()">↺ Play Again</button>
+        <button class="btn" onclick="loadAndStartGame()">Load Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
